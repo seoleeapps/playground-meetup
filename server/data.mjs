@@ -81,6 +81,9 @@ export function build(facilities, rides, checks, updated) {
       passed: x.passYn === "Y",
       kind: x.inspKndCdNm || "검사",
     };
+    // 과거 설치검사 합격 자료에는 검사일이 없는 행이 있다.
+    // 이 기록만으로 이용을 허용하거나 이후 검사 결과를 무효화하지 않는다.
+    if (!exam.date && exam.kind === "설치검사" && exam.passed) continue;
     if (!valid(exam.date)) {
       p.exam = { ...exam, passed: false, date: "미확인" };
       continue;

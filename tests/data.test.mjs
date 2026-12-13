@@ -47,3 +47,14 @@ test("달력에 없는 검사일과 미래 자료는 약속에 사용하지 않�
   assert.equal(eligible(next, t, t), false);
   assert.equal(eligible(next, t + 1, t + 1), true);
 });
+test("날짜 없는 설치검사 합격은 날짜가 있는 최신 기록을 덮지 않는다", () => {
+  const old = { ...i, inspKndCdNm: "설치검사", inspYmd: null };
+  for (const exams of [[old, i], [i, old]]) {
+    const park = build([f], [], exams, t)[0];
+    assert.equal(park.exam.date, i.inspYmd);
+    assert.ok(eligible(park, t, t));
+  }
+  for (const exams of [[old], [i, { ...old, passYn: "N" }]]) {
+    assert.equal(eligible(build([f], [], exams, t)[0], t, t), false);
+  }
+});
