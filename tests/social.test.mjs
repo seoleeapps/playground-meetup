@@ -44,3 +44,14 @@ test("일회용 연결과 비공개 약속", async () => {
   now += 3600001;
   assert.equal((await call("a", "list")).plans.length, 0);
 });
+
+test("잘못된 코드와 만료된 코드에 동일한 복구 안내를 반환한다", async () => {
+  for (const u of ["x", "y"]) await call(u, "register", { name: "가족" + u });
+  const { code } = await call("x", "issue");
+  for (const value of ["123", "0".repeat(20), code]) {
+    await assert.rejects(
+      act(tx, "y", { op: "request", code: value }, now + 86400000),
+      { name: "InviteCodeError" },
+    );
+  }
+});

@@ -3,6 +3,12 @@ import { eligible, day, koreanDate } from "./data.mjs";
 const check = (ok, message = "요청을 확인하거나 새로고침해 주세요.") => {
   if (!ok) throw new Error(message);
 };
+export class InviteCodeError extends Error {
+  name = "InviteCodeError";
+}
+const checkInvite = (ok) => {
+  if (!ok) throw new InviteCodeError();
+};
 const safe = (id) =>
   typeof id === "string" &&
   /^[a-zA-Z0-9_-]{1,128}$/.test(id) &&
@@ -104,15 +110,12 @@ export async function act(tx, u, x, now) {
     return { code };
   }
   if (op === "request") {
-    check(typeof x.code === "string" && /^[a-f0-9]{20}$/.test(x.code));
+    checkInvite(typeof x.code === "string" && /^[a-f0-9]{20}$/.test(x.code));
     const k = "codes/" + hash(x.code),
       inv = await tx.get(k);
-    check(
-      inv && inv.uid !== u && inv.until > now,
-      "만료되었거나 사용할 수 없는 코드입니다.",
-    );
+    checkInvite(inv && inv.uid !== u && inv.until > now);
     const other = await tx.get(key(inv.uid));
-    check(
+    checkInvite(
       other &&
         other.code === k &&
         !other.blocked[u] &&

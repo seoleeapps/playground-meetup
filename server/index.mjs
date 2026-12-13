@@ -7,7 +7,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { setGlobalOptions } from "firebase-functions/v2";
-import { act } from "./social.mjs";
+import { act, InviteCodeError } from "./social.mjs";
 setGlobalOptions({ region: "asia-northeast3", maxInstances: 8 });
 initializeApp();
 const db = getFirestore();
@@ -91,7 +91,13 @@ export const social = onCall(async ({ auth, data }) => {
         else t.delete(db.doc(k));
       return value;
     })
-    .catch(() => {
+    .catch((error) => {
+      if (error instanceof InviteCodeError)
+        throw new HttpsError(
+          "failed-precondition",
+          "사용할 수 없는 초대 코드입니다.",
+          { reason: "invite-unavailable" },
+        );
       throw new HttpsError(
         "failed-precondition",
         "처리하지 못했습니다. 권한과 최신 상태를 확인하세요.",

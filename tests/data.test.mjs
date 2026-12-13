@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { build, eligible } from "../server/data.mjs";
+import { build, displayDate, eligible, inspectionStatus } from "../server/data.mjs";
 const f = {
   pfctSn: "1",
   pfctNm: "공원",
@@ -57,4 +57,25 @@ test("날짜 없는 설치검사 합격은 날짜가 있는 최신 기록을 덮
   for (const exams of [[old], [i, { ...old, passYn: "N" }]]) {
     assert.equal(eligible(build([f], [], exams, t)[0], t, t), false);
   }
+});
+
+test("한국 자정에 검사 만료를 표시하고 자료 갱신 지연과 구분한다", () => {
+  const midnight = Date.parse("2026-12-02T00:00:00+09:00");
+  const p = build([f], [], [{ ...i, vldYmd: "20261201" }], t)[0];
+  assert.equal(inspectionStatus(p, midnight - 1), "valid");
+  assert.equal(inspectionStatus(p, midnight), "expired");
+  assert.equal(eligible(p, midnight - 1, midnight), false);
+  assert.equal(displayDate(p.exam.until), "2026년 12월 1일");
+  assert.equal(displayDate("20260230"), "미확인");
+  const current = build([f], [], [i], t)[0];
+  assert.equal(inspectionStatus(current, t + 172800000), "valid");
+  assert.equal(inspectionStatus(current, t + 172800001), "stale");
+  assert.equal(inspectionStatus({ ...current, exam: null }, t), "unknown");
+  assert.equal(
+    inspectionStatus(
+      { ...current, exam: { ...current.exam, passed: false } },
+      t,
+    ),
+    "unconfirmed",
+  );
 });
