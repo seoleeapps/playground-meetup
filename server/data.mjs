@@ -5,11 +5,12 @@ const date = (value) =>
   String(value ?? "")
     .trim()
     .replaceAll("-", "");
-const valid = (s) =>
-  /^\d{8}$/.test(s) &&
-  Number.isFinite(
-    Date.parse(s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6)),
-  );
+const valid = (s) => {
+  if (!/^\d{8}$/.test(s)) return false;
+  const iso = s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6);
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === iso;
+};
 export function eligible(p, now, end) {
   const exam = p?.exam;
   return !!(

@@ -40,3 +40,10 @@ test("미확인 및 최신 검사 불합격 제한", () => {
   for (const exams of [[], [i, { ...i, inspYmd: "20261111", passYn: "N" }]])
     assert.equal(eligible(build([f], [], exams, t)[0], t, t), false);
 });
+test("달력에 없는 검사일과 미래 자료는 약속에 사용하지 않는다", () => {
+  const park = build([f], [], [{ ...i, inspYmd: "20260230" }], t)[0];
+  assert.equal(eligible(park, t, t), false);
+  const next = build([f], [], [i], t + 1)[0];
+  assert.equal(eligible(next, t, t), false);
+  assert.equal(eligible(next, t + 1, t + 1), true);
+});

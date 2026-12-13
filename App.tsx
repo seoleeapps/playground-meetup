@@ -35,15 +35,18 @@ function B({
   label,
   on,
   active = false,
+  disabled = false,
 }: {
   label: string;
   on: () => void;
   active?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected: active }}
+      disabled={disabled}
+      accessibilityState={{ selected: active, disabled }}
       onPress={on}
       style={({ pressed }) => ({
         backgroundColor: active ? green : "#e6efe8",
@@ -52,7 +55,7 @@ function B({
         justifyContent: "center",
         paddingHorizontal: 13,
         paddingVertical: 10,
-        opacity: pressed ? 0.65 : 1,
+        opacity: pressed || disabled ? 0.65 : 1,
       })}
     >
       <Text
@@ -193,9 +196,12 @@ export default function App() {
       if (ok) say(ok);
     } catch (e: any) {
       say(
-        e.code
-          ? "처리하지 못했어요. 입력 내용과 연결 상태를 확인해 주세요."
-          : e.message,
+        e.code === "functions/failed-precondition" &&
+          e.message.includes("다시 로그인")
+          ? "탈퇴하려면 로그아웃한 뒤 다시 로그인하세요."
+          : e.code
+            ? "처리하지 못했어요. 입력 내용과 연결 상태를 확인해 주세요."
+            : e.message,
       );
     } finally {
       wait(false);
@@ -225,6 +231,7 @@ export default function App() {
     run(async () => {
       S(JSON.parse((await storage.getItem("saved")) || "[]"));
       await load(show);
+      tick(Date.now());
     });
     const stop = auth?.onAuthStateChanged((u) => {
       U(u);
@@ -432,6 +439,15 @@ export default function App() {
                 })
               }
             />
+            <B
+              label="로그아웃 후 다시 인증"
+              on={() =>
+                run(async () => {
+                  await api("token", { token: "" });
+                  await logout();
+                })
+              }
+            />
             <B label="돌아가기" on={() => D(false)} />
           </>
         )}
@@ -580,6 +596,17 @@ export default function App() {
                 ? "놀이터 " + list.length + "곳" + (loc ? " · 직선거리순" : "")
                 : "조건에 맞는 놀이터가 없어요."}
           </P>
+          {!busy && !list.length && (query || filter || only) ? (
+            <B
+              label="검색 조건 초기화"
+              on={() => {
+                F("");
+                Q("");
+                O(false);
+                L(15);
+              }}
+            />
+          ) : null}
           {list.slice(0, limit).map((p) => (
             <Pressable
               accessibilityRole="button"
@@ -601,7 +628,15 @@ export default function App() {
           {list.length > limit && (
             <B label="더 보기" on={() => L(limit + 15)} />
           )}
-          <B label="자료 새로고침" on={() => run(() => load(show))} />
+          <B
+            label="자료 새로고침"
+            on={() =>
+              run(async () => {
+                await load(show);
+                tick(Date.now());
+              })
+            }
+          />
         </>
       );
     }
@@ -711,7 +746,12 @@ export default function App() {
             ))}
           </Row>
           {edit && <P>수정하면 참여 여부를 다시 확인합니다.</P>}
-          <B active label={edit ? "변경하기" : "초대 보내기"} on={create} />
+          <B
+            active
+            disabled={busy}
+            label={busy ? "저장 중…" : edit ? "변경하기" : "초대 보내기"}
+            on={create}
+          />
           <B label="취소" on={() => R(undefined)} />
         </Card>
       );

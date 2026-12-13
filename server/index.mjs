@@ -13,6 +13,7 @@ initializeApp();
 const db = getFirestore();
 const bucket = () => getStorage().bucket(process.env.CATALOG_BUCKET);
 let cache;
+const fixtureTime = Date.now();
 async function catalog() {
   if (
     process.env.FUNCTIONS_EMULATOR === "true" &&
@@ -22,8 +23,8 @@ async function catalog() {
       with: { type: "json" },
     });
     return {
-      version: "fixture-1",
-      parks: fixtures.map((p) => ({ ...p, updated: Date.now() })),
+      version: "fixture-" + fixtureTime,
+      parks: fixtures.map((p) => ({ ...p, updated: fixtureTime })),
     };
   }
   const manifest = JSON.parse(
@@ -50,15 +51,15 @@ export const social = onCall(async ({ auth, data }) => {
     throw new HttpsError("unauthenticated", "이메일 인증이 필요합니다.");
   if (process.env.SOCIAL_DISABLED === "true" && data.op !== "delete")
     throw new HttpsError("unavailable", "점검 중입니다.");
-  const uid = auth.uid,
-    now = Date.now();
-  if (data.op === "delete" && now - auth.token.auth_time * 1000 > 300000)
+  const uid = auth.uid;
+  if (data.op === "delete" && Date.now() - auth.token.auth_time * 1000 > 300000)
     throw new HttpsError("failed-precondition", "다시 로그인해 주세요.");
   const park = ["create", "edit"].includes(data.op)
     ? (await catalog()).parks.find((p) => p.id === data.park)
     : null;
   const result = await db
     .runTransaction(async (t) => {
+      const now = Date.now();
       const pending = new Map();
       const tx = {
         get: async (k) =>
