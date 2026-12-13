@@ -1,0 +1,1 @@
+{"schemaVersion":1,"level":"L3","baseline":null,"changedFeatures":["discover","friends","meetups","account","catalog","social"],"environments":["dev"],"redesign":true,"foundationRerun":true,"floorOverrides":[],"release":{"markets":["google-play","app-store","service","web"],"until":"public","rollout":1}}
