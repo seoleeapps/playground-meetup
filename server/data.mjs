@@ -11,18 +11,33 @@ const valid = (s) => {
   const ms = Date.parse(iso);
   return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === iso;
 };
-export function eligible(p, now, end) {
+export function displayDate(value) {
+  return valid(value)
+    ? value.slice(0, 4) +
+        "년 " +
+        Number(value.slice(4, 6)) +
+        "월 " +
+        Number(value.slice(6)) +
+        "일"
+    : "미확인";
+}
+export function inspectionStatus(p, now, end = now) {
   const exam = p?.exam;
-  return !!(
-    exam &&
-    exam.passed &&
-    valid(exam.date) &&
-    valid(exam.until) &&
-    exam.date <= koreanDate(now) &&
-    exam.until >= koreanDate(end) &&
-    now >= p.updated &&
-    now - p.updated <= 2 * day
-  );
+  if (!exam || !valid(exam.date) || exam.date > koreanDate(now))
+    return "unknown";
+  if (!exam.passed) return "unconfirmed";
+  if (!valid(exam.until) || exam.until < exam.date) return "unknown";
+  if (exam.until < koreanDate(end)) return "expired";
+  if (
+    !Number.isFinite(p.updated) ||
+    now < p.updated ||
+    now - p.updated > 2 * day
+  )
+    return "stale";
+  return "valid";
+}
+export function eligible(p, now, end) {
+  return inspectionStatus(p, now, end) === "valid";
 }
 export function build(facilities, rides, checks, updated) {
   const parks = new Map();

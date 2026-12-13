@@ -27,7 +27,14 @@ import {
   type Park,
   type Plan,
 } from "./src/service";
-import { eligible } from "./server/data.mjs";
+import { displayDate, inspectionStatus } from "./server/data.mjs";
+const inspectionLabels = {
+  valid: "안전검사 합격",
+  expired: "안전검사 유효기간 만료",
+  stale: "검사 정보 갱신 필요",
+  unknown: "검사 정보 미확인",
+  unconfirmed: "검사 합격 미확인",
+};
 const green = "#14604c",
   ink = "#172f2a",
   paper = "#faf9f3";
@@ -195,6 +202,15 @@ export default function App() {
       await job();
       if (ok) say(ok);
     } catch (e: any) {
+      if (
+        e.code === "functions/failed-precondition" &&
+        e.details?.reason === "invite-unavailable"
+      ) {
+        say(
+          "이 초대 코드는 사용할 수 없어요. 보낸 분에게 새 코드를 요청해 주세요.",
+        );
+        return;
+      }
       say(
         e.code === "functions/failed-precondition" &&
           e.message.includes("다시 로그인")
@@ -479,6 +495,7 @@ export default function App() {
       if (park) {
         const p = park,
           a = p.exam,
+          status = inspectionStatus(p, clock),
           yes = saved.includes(p.id);
         return (
           <>
@@ -518,26 +535,26 @@ export default function App() {
               </Row>
             </Card>
             <Card>
-              <H>최근 안전검사</H>
-              <P>
-                {a
-                  ? a.kind +
-                    " " +
-                    a.date +
-                    " · " +
-                    (a.passed ? "합격" : "합격 미확인") +
-                    "\n유효기간 " +
-                    (a.until || "미확인")
-                  : "검사 정보 미확인"}
-              </P>
+              <H>{inspectionLabels[status]}</H>
+              {a && (
+                <P>
+                  {a.kind} · {displayDate(a.date)}
+                  {"\n"}
+                  유효기한 {displayDate(a.until)}
+                </P>
+              )}
               <P>
                 행정안전부 · {when(p.updated)} 갱신{"\n"}현장 이용 가능 여부를
                 확인하세요.
               </P>
-              {eligible(p, clock, clock) ? (
+              {status === "valid" ? (
                 <B active label="이곳에서 약속 만들기" on={() => compose(p)} />
               ) : (
-                <P>최신 유효 검사가 확인되면 약속을 만들 수 있어요.</P>
+                <P>
+                  {status === "stale"
+                    ? "자료가 갱신될 때까지 새 약속을 만들 수 없어요."
+                    : "유효한 검사 결과가 확인되면 약속을 만들 수 있어요."}
+                </P>
               )}
             </Card>
           </>
@@ -594,7 +611,9 @@ export default function App() {
               ? "불러오는 중…"
               : list.length
                 ? "놀이터 " + list.length + "곳" + (loc ? " · 직선거리순" : "")
-                : "조건에 맞는 놀이터가 없어요."}
+                : only && !saved.length
+                  ? "저장한 놀이터가 없어요. 놀이터 상세 화면에서 ☆ 저장하기를 눌러 보세요."
+                  : "조건에 맞는 놀이터가 없어요."}
           </P>
           {!busy && !list.length && (query || filter || only) ? (
             <B
@@ -669,7 +688,14 @@ export default function App() {
             <Field label="받은 코드 입력" v={code} set={C} />
             <B
               label="연결 요청"
-              on={() => action("request", { code: code.trim() })}
+              on={() => {
+                const value = code.trim().toLowerCase();
+                if (!/^[a-f0-9]{20}$/.test(value)) {
+                  say("받은 초대 코드 20자리를 빠짐없이 입력해 주세요.");
+                  return;
+                }
+                action("request", { code: value });
+              }}
             />
           </Card>
           {[...acc.requests, ...acc.friends].map((p) => (
