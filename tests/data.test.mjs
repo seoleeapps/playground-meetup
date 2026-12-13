@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { build, eligible } from "../server/data.mjs";
+const f = {
+  pfctSn: "1",
+  pfctNm: "공원",
+  operYnCd: "B001",
+  prvtPblcYnCd: "C002",
+  instlPlaceCd: "A003",
+  idrodrCd: "O002",
+  latCrtsVl: "37",
+  lotCrtsVl: "127",
+  clsgYmd: "   ",
+};
+const i = { pfctSn: "1", passYn: "Y", inspYmd: "20260101", vldYmd: "20271201" };
+const t = Date.parse("2026-12-01T00:00:00Z");
+test("도시공원 필터와 기구 정제", () => {
+  const r = { pfctSn: "1", rideSn: "1", rideStylCdNm: "그네" };
+  const a = build(
+    [
+      f,
+      { ...f, pfctSn: "2", latCrtsVl: "" },
+      { ...f, pfctSn: "3", operYnCd: "B003" },
+    ],
+    [
+      r,
+      r,
+      { ...r, rideSn: "2", rideStylCd: "D091" },
+      { ...r, rideSn: "3", dscdYmd: "20250505" },
+    ],
+    [i],
+    t,
+  );
+  assert.equal(a.length, 1);
+  assert.deepEqual(a[0].equipment, { 그네: 1 });
+  assert.ok(eligible(a[0], t, t));
+  assert.ok(!eligible(a[0], t + 49 * 3600000, t + 49 * 3600000));
+});
+test("미확인 및 최신 검사 불합격 제한", () => {
+  for (const exams of [[], [i, { ...i, inspYmd: "20261111", passYn: "N" }]])
+    assert.equal(eligible(build([f], [], exams, t)[0], t, t), false);
+});
