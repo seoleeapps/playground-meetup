@@ -1,0 +1,29 @@
+[
+  {
+    "id": "1",
+    "name": "햇살어린이공원",
+    "address": "예시동 1길",
+    "region": "예시동",
+    "lat": 37.51,
+    "lng": 127.02,
+    "water": false,
+    "equipment": { "그네": 1, "조합놀이대": 2 },
+    "exam": {
+      "date": "20260101",
+      "until": "20281201",
+      "kind": "정기검사",
+      "passed": true
+    }
+  },
+  {
+    "id": "2",
+    "name": "솔바람공원",
+    "address": "예시동 2길",
+    "region": "예시동",
+    "lat": 37.52,
+    "lng": 127.03,
+    "water": false,
+    "equipment": { "미끄럼틀": 2 },
+    "exam": null
+  }
+]

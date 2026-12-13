@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "features": [
+    { "id": "discover", "core": true, "paths": ["App.tsx", "src/**"] },
+    { "id": "friends", "core": true, "paths": ["App.tsx"] },
+    { "id": "meetups", "core": true, "paths": ["App.tsx"] },
+    {
+      "id": "account",
+      "core": true,
+      "foundation": true,
+      "paths": [
+        "src/service.ts",
+        "src/platform.native.tsx",
+        "app.config.js",
+        "App.tsx"
+      ]
+    },
+    {
+      "id": "catalog",
+      "runtimeKind": "service",
+      "core": true,
+      "paths": ["server/data.mjs", "server/collect.mjs", "server/index.mjs"]
+    },
+    {
+      "id": "social",
+      "runtimeKind": "service",
+      "core": true,
+      "paths": ["server/social.mjs", "server/index.mjs", "firestore.rules"]
+    }
+  ]
+}
